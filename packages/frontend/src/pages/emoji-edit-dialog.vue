@@ -16,8 +16,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<template v-else #header>New emoji</template>
 
 	<div style="display: flex; flex-direction: column; min-height: 100%;">
+		<MkTabs
+			v-model:tab="tab"
+			centered
+			:tabs="[
+				{
+					key: 'edit',
+					title: i18n.ts.edit,
+					icon: 'ti ti-pencil',
+				},
+				{
+					key: 'sticker',
+					title: i18n.ts.upload,
+					icon: 'ti ti-sticker',
+				},
+			]"
+		/>
 		<div class="_spacer" style="--MI_SPACER-min: 20px; --MI_SPACER-max: 28px; flex-grow: 1;">
-			<div class="_gaps_m">
+			<div v-if="tab === 'edit'" class="_gaps_m">
 				<div v-if="imgUrl != null" :class="$style.imgs">
 					<div style="background: #000;" :class="$style.imgContainer">
 						<img :src="imgUrl" :class="$style.img"/>
@@ -70,8 +86,39 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<MkSwitch v-model="localOnly">{{ i18n.ts.localOnly }}</MkSwitch>
 				<MkButton v-if="emoji" danger @click="del()"><i class="ti ti-trash"></i> {{ i18n.ts.delete }}</MkButton>
 			</div>
+			<div v-else class="_gaps_m">
+				<MkTextarea
+					v-model="stickerPaste"
+					:placeholder="i18n.ts.paste"
+					:disabled="stickerProcessing || stickerUploading"
+					@paste="onStickerPaste"
+				>
+					<template #label>{{ i18n.ts.paste }}</template>
+				</MkTextarea>
+
+				<MkInfo v-if="stickerProcessing">{{ i18n.ts.processing }}</MkInfo>
+
+				<figure v-if="stickerPreviewUrl != null" :class="$style.stickerPreview">
+					<img :src="stickerPreviewUrl" :alt="i18n.ts.image" :class="$style.stickerPreviewImage"/>
+					<figcaption>{{ stickerDimensions }}</figcaption>
+				</figure>
+
+				<MkInput v-model="stickerFileName" :disabled="stickerProcessing || stickerUploading">
+					<template #label>{{ i18n.ts.fileName }}</template>
+				</MkInput>
+
+				<MkButton
+					primary
+					rounded
+					style="margin: 0 auto;"
+					:disabled="!canUploadSticker"
+					@click="uploadSticker"
+				>
+					<i class="ti ti-upload"></i> {{ stickerUploading ? i18n.ts.uploading : i18n.ts.upload }}
+				</MkButton>
+			</div>
 		</div>
-		<div :class="$style.footer">
+		<div v-if="tab === 'edit'" :class="$style.footer">
 			<MkButton primary rounded style="margin: 0 auto;" @click="done"><i class="ti ti-check"></i> {{ props.emoji ? i18n.ts.update : i18n.ts.create }}</MkButton>
 		</div>
 	</div>
@@ -79,20 +126,24 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, ref, useTemplateRef } from 'vue';
+import { computed, onUnmounted, watch, ref, useTemplateRef } from 'vue';
 import * as Misskey from 'misskey-js';
 import MkWindow from '@/components/MkWindow.vue';
 import MkButton from '@/components/MkButton.vue';
 import MkInput from '@/components/MkInput.vue';
+import MkTextarea from '@/components/MkTextarea.vue';
 import MkInfo from '@/components/MkInfo.vue';
 import MkFolder from '@/components/MkFolder.vue';
+import MkTabs from '@/components/MkTabs.vue';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import { customEmojiCategories } from '@/custom-emojis.js';
 import MkSwitch from '@/components/MkSwitch.vue';
-import { selectFile } from '@/utility/drive.js';
+import { selectFile, uploadFile } from '@/utility/drive.js';
 import MkRolePreview from '@/components/MkRolePreview.vue';
+
+const maxStickerSize = 480;
 
 const props = defineProps<{
 	emoji?: Misskey.entities.EmojiDetailed,
@@ -104,6 +155,7 @@ const emit = defineEmits<{
 }>();
 
 const windowEl = useTemplateRef('windowEl');
+const tab = ref<'edit' | 'sticker'>('edit');
 const name = ref<string>(props.emoji ? props.emoji.name : '');
 const category = ref<string>(props.emoji?.category ? props.emoji.category : '');
 const aliases = ref<string>(props.emoji ? props.emoji.aliases.join(' ') : '');
@@ -113,21 +165,191 @@ const localOnly = ref(props.emoji ? props.emoji.localOnly : false);
 const roleIdsThatCanBeUsedThisEmojiAsReaction = ref(props.emoji ? props.emoji.roleIdsThatCanBeUsedThisEmojiAsReaction : []);
 const rolesThatCanBeUsedThisEmojiAsReaction = ref<Misskey.entities.Role[]>([]);
 const file = ref<Misskey.entities.DriveFile>();
+const stickerPaste = ref('');
+const stickerFileName = ref('');
+const stickerPng = ref<Blob>();
+const stickerPreviewUrl = ref<string>();
+const stickerDimensions = ref('');
+const stickerProcessing = ref(false);
+const stickerUploading = ref(false);
+let stickerProcessId = 0;
 
 watch(roleIdsThatCanBeUsedThisEmojiAsReaction, async () => {
 	rolesThatCanBeUsedThisEmojiAsReaction.value = (await Promise.all(roleIdsThatCanBeUsedThisEmojiAsReaction.value.map((id) => misskeyApi('admin/roles/show', { roleId: id }).catch(() => null)))).filter(x => x != null);
 }, { immediate: true });
 
 const imgUrl = computed(() => file.value ? file.value.url : props.emoji ? props.emoji.url : null);
+const canUploadSticker = computed(() => (
+	stickerPng.value != null &&
+	stickerFileName.value.trim() !== '' &&
+	!stickerProcessing.value &&
+	!stickerUploading.value
+));
+
+function setFile(value: Misskey.entities.DriveFile) {
+	file.value = value;
+	const candidate = value.name.replace(/\.(.+)$/, '');
+	if (candidate.match(/^[a-z0-9_]+$/)) {
+		name.value = candidate;
+	}
+}
 
 async function changeImage(ev: PointerEvent) {
-	file.value = await selectFile({
+	const selectedFile = await selectFile({
 		anchorElement: ev.currentTarget ?? ev.target,
 		multiple: false,
 	});
-	const candidate = file.value.name.replace(/\.(.+)$/, '');
-	if (candidate.match(/^[a-z0-9_]+$/)) {
-		name.value = candidate;
+	setFile(selectedFile);
+}
+
+function clearStickerPreview() {
+	if (stickerPreviewUrl.value != null) {
+		URL.revokeObjectURL(stickerPreviewUrl.value);
+	}
+	stickerPreviewUrl.value = undefined;
+	stickerDimensions.value = '';
+	stickerPng.value = undefined;
+}
+
+function getContentBounds(pixels: Uint8ClampedArray, width: number, height: number) {
+	let left = width;
+	let top = height;
+	let right = -1;
+	let bottom = -1;
+
+	for (let y = 0; y < height; y++) {
+		for (let x = 0; x < width; x++) {
+			if (pixels[(y * width + x) * 4 + 3] === 0) continue;
+			left = Math.min(left, x);
+			top = Math.min(top, y);
+			right = Math.max(right, x);
+			bottom = Math.max(bottom, y);
+		}
+	}
+
+	if (right === -1) throw new Error(i18n.ts.unableToProcess);
+	return { left, top, width: right - left + 1, height: bottom - top + 1 };
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+	return new Promise((resolve, reject) => {
+		canvas.toBlob(blob => {
+			if (blob != null) {
+				resolve(blob);
+			} else {
+				reject(new Error(i18n.ts.unableToProcess));
+			}
+		}, 'image/png');
+	});
+}
+
+async function prepareSticker(source: File) {
+	const processId = ++stickerProcessId;
+	stickerProcessing.value = true;
+	clearStickerPreview();
+
+	const sourceUrl = URL.createObjectURL(source);
+	try {
+		const original = new Image();
+		original.src = sourceUrl;
+		await original.decode();
+
+		const sourceCanvas = window.document.createElement('canvas');
+		sourceCanvas.width = original.naturalWidth;
+		sourceCanvas.height = original.naturalHeight;
+		const sourceContext = sourceCanvas.getContext('2d');
+		if (sourceContext == null) throw new Error(i18n.ts.unableToProcess);
+		sourceContext.drawImage(original, 0, 0);
+
+		const pixels = sourceContext.getImageData(0, 0, sourceCanvas.width, sourceCanvas.height);
+		const bounds = getContentBounds(pixels.data, sourceCanvas.width, sourceCanvas.height);
+		const scale = Math.min(1, maxStickerSize / Math.max(bounds.width, bounds.height));
+
+		const outputCanvas = window.document.createElement('canvas');
+		outputCanvas.width = Math.max(1, Math.round(bounds.width * scale));
+		outputCanvas.height = Math.max(1, Math.round(bounds.height * scale));
+		const outputContext = outputCanvas.getContext('2d');
+		if (outputContext == null) throw new Error(i18n.ts.unableToProcess);
+		outputContext.imageSmoothingQuality = 'high';
+		outputContext.drawImage(
+			original,
+			bounds.left,
+			bounds.top,
+			bounds.width,
+			bounds.height,
+			0,
+			0,
+			outputCanvas.width,
+			outputCanvas.height,
+		);
+
+		const png = await canvasToBlob(outputCanvas);
+		if (processId !== stickerProcessId) return;
+
+		stickerPng.value = png;
+		stickerPreviewUrl.value = URL.createObjectURL(png);
+		stickerDimensions.value = i18n.tsx.imageDimensions({
+			width: outputCanvas.width,
+			height: outputCanvas.height,
+		});
+		stickerFileName.value = source.name.replace(/\.[^.]+$/, '');
+	} catch {
+		if (processId !== stickerProcessId) return;
+		await os.alert({
+			type: 'error',
+			title: i18n.ts.unableToProcess,
+			text: i18n.ts._imageEffector.failedToLoadImage,
+		});
+	} finally {
+		URL.revokeObjectURL(sourceUrl);
+		if (processId === stickerProcessId) {
+			stickerProcessing.value = false;
+		}
+	}
+}
+
+function onStickerPaste(ev: ClipboardEvent) {
+	ev.preventDefault();
+	const itemFiles = Array.from(ev.clipboardData?.items ?? [])
+		.filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+		.map(item => item.getAsFile())
+		.filter((item): item is File => item != null);
+	const clipboardFiles = Array.from(ev.clipboardData?.files ?? [])
+		.filter(item => item.type.startsWith('image/'));
+	const source = itemFiles[0] ?? clipboardFiles[0];
+
+	stickerPaste.value = '';
+	if (source == null) {
+		os.alert({
+			type: 'error',
+			title: i18n.ts.unableToProcess,
+			text: i18n.ts._watermarkEditor.driveFileTypeWarnDescription,
+		});
+		return;
+	}
+
+	prepareSticker(source);
+}
+
+async function uploadSticker() {
+	if (!canUploadSticker.value || stickerPng.value == null) return;
+
+	const baseName = stickerFileName.value.trim().replace(/\.png$/i, '').trim();
+	if (baseName === '') return;
+
+	stickerUploading.value = true;
+	try {
+		const { filePromise } = uploadFile(stickerPng.value, {
+			name: `${baseName}.png`,
+		});
+		const uploadedFile = await filePromise;
+		setFile(uploadedFile);
+		os.toast(i18n.ts.done);
+		tab.value = 'edit';
+	} catch {
+		// uploadFile がエラーダイアログを表示する
+	} finally {
+		stickerUploading.value = false;
 	}
 }
 
@@ -216,6 +438,11 @@ async function del() {
 		windowEl.value?.close();
 	});
 }
+
+onUnmounted(() => {
+	stickerProcessId++;
+	clearStickerPreview();
+});
 </script>
 
 <style lang="scss" module>
@@ -251,6 +478,24 @@ async function del() {
 	height: 32px;
 	margin-left: 8px;
 	align-self: center;
+}
+
+.stickerPreview {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+	margin: 0;
+}
+
+.stickerPreviewImage {
+	display: block;
+	box-sizing: border-box;
+	max-width: 100%;
+	max-height: 240px;
+	padding: 16px;
+	background: repeating-conic-gradient(var(--MI_THEME-bg) 0 25%, var(--MI_THEME-divider) 0 50%) 50% / 20px 20px;
+	border-radius: var(--MI-radius);
+	object-fit: contain;
 }
 
 .footer {

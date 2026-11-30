@@ -1293,6 +1293,10 @@ export interface Locale extends ILocale {
      */
     "image": string;
     /**
+     * {width} × {height} px
+     */
+    "imageDimensions": ParameterizedString<"width" | "height">;
+    /**
      * 誕生日
      */
     "birthday": string;
