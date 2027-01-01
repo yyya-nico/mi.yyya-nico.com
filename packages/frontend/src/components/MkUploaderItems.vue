@@ -4,44 +4,41 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <template>
-<div :class="$style.root" class="_gaps_s">
+<div ref="rootEl" :class="$style.root" class="_gaps_s" @focusout="onFocusout">
 	<div
-		v-for="displayItem in displayItems"
-		:key="displayItem.item.id"
+		v-for="item in items"
+		:key="item.id"
 		v-panel
-		:class="[$style.item, { [$style.itemWaiting]: displayItem.item.preprocessing, [$style.itemCompleted]: displayItem.item.uploaded, [$style.itemFailed]: displayItem.item.uploadFailed }]"
+		:class="[$style.item, { [$style.itemWaiting]: item.preprocessing, [$style.itemCompleted]: item.uploaded, [$style.itemFailed]: item.uploadFailed }]"
 		:style="{
-			'--p': displayItem.item.progress != null ? `${displayItem.item.progress.value / displayItem.item.progress.max * 100}%` : '0%',
-			'--pp': displayItem.item.preprocessProgress != null ? `${displayItem.item.preprocessProgress * 100}%` : '100%',
+			'--p': item.progress != null ? `${item.progress.value / item.progress.max * 100}%` : '0%',
+			'--pp': item.preprocessProgress != null ? `${item.preprocessProgress * 100}%` : '100%',
 		}"
-		@contextmenu.prevent.stop="onContextmenu(displayItem.item, $event)"
+		@contextmenu.prevent.stop="onContextmenu(item, $event)"
 	>
 		<div :class="$style.itemInner">
 			<div :class="$style.itemActionWrapper">
-				<MkButton :iconOnly="true" rounded @click="emit('showMenu', displayItem.item, $event)"><i class="ti ti-dots"></i></MkButton>
+				<MkButton :iconOnly="true" rounded @click="emit('showMenu', item, $event)"><i class="ti ti-dots"></i></MkButton>
 			</div>
-			<div :class="$style.itemThumbnail" :style="{ backgroundImage: `url(${ displayItem.item.thumbnail })` }" @click="onThumbnailClick(displayItem.item, $event)"></div>
+			<div :class="$style.itemThumbnail" :style="{ backgroundImage: `url(${ item.thumbnail })` }" @click="onThumbnailClick(item, $event)"></div>
 			<div :class="$style.itemBody">
-				<div>
-					<i v-if="displayItem.item.isSensitive" style="color: var(--MI_THEME-warn); margin-right: 0.5em;" class="ti ti-eye-exclamation"></i>
-					<MkCondensedLine :minScale="2 / 3">
-						<span>{{ displayItem.nameParts.baseName }}</span>
-						<span v-if="displayItem.nameParts.extension != null" style="opacity: 0.5;">{{ displayItem.nameParts.extension }}</span>
-					</MkCondensedLine>
+				<div :class="$style.itemName">
+					<i v-if="item.isSensitive" style="color: var(--MI_THEME-warn); margin-right: 0.5em;" class="ti ti-eye-exclamation"></i>
+					<XName :item="item" :shouldFocus="item.id === itemIdToFocus" @rename="name => item.name = name" @finish="returnFocus"/>
 				</div>
 				<div :class="$style.itemInfo">
-					<span>{{ displayItem.item.file.type }}</span>
-					<span v-if="displayItem.item.compressedSize">({{ i18n.tsx._uploader.compressedToX({ x: bytes(displayItem.item.compressedSize) }) }} = {{ i18n.tsx._uploader.savedXPercent({ x: Math.round((1 - displayItem.item.compressedSize / displayItem.item.file.size) * 100) }) }})</span>
-					<span v-else>{{ bytes(displayItem.item.file.size) }}</span>
-					<span v-if="displayItem.item.preprocessing">{{ i18n.ts.preprocessing }}<MkLoading inline em style="margin-left: 0.5em;"/></span>
+					<span>{{ item.file.type }}</span>
+					<span v-if="item.compressedSize">({{ i18n.tsx._uploader.compressedToX({ x: bytes(item.compressedSize) }) }} = {{ i18n.tsx._uploader.savedXPercent({ x: Math.round((1 - item.compressedSize / item.file.size) * 100) }) }})</span>
+					<span v-else>{{ bytes(item.file.size) }}</span>
+					<span v-if="item.preprocessing">{{ i18n.ts.preprocessing }}<MkLoading inline em style="margin-left: 0.5em;"/></span>
 				</div>
 				<div>
 				</div>
 			</div>
 			<div :class="$style.itemIconWrapper">
-				<MkSystemIcon v-if="displayItem.item.uploading" :class="$style.itemIcon" type="waiting"/>
-				<MkSystemIcon v-else-if="displayItem.item.uploaded" :class="$style.itemIcon" type="success"/>
-				<MkSystemIcon v-else-if="displayItem.item.uploadFailed" :class="$style.itemIcon" type="error"/>
+				<MkSystemIcon v-if="item.uploading" :class="$style.itemIcon" type="waiting"/>
+				<MkSystemIcon v-else-if="item.uploaded" :class="$style.itemIcon" type="success"/>
+				<MkSystemIcon v-else-if="item.uploadFailed" :class="$style.itemIcon" type="error"/>
 			</div>
 		</div>
 	</div>
@@ -49,12 +46,14 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed } from 'vue';
+import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import { isLink } from '@@/js/is-link.js';
 import type { UploaderItem } from '@/composables/use-uploader.js';
 import { getUploadName } from '@/composables/use-uploader.js';
 import { i18n } from '@/i18n.js';
+import XName from '@/components/MkUploaderItems.Name.vue';
 import MkButton from '@/components/MkButton.vue';
+import { getHTMLElementOrNull } from '@/utility/get-dom-node-or-null.js';
 import { isPreviewable, getType } from '@/utility/lightbox.js';
 import bytes from '@/filters/bytes.js';
 import * as os from '@/os.js';
@@ -62,37 +61,52 @@ import type { Content } from '@/components/MkLightbox.item.vue';
 
 const props = defineProps<{
 	items: UploaderItem[];
+	/** アイテムが追加されたとき、その名前欄にフォーカスする */
+	autofocusName?: boolean;
 }>();
-
-const displayItems = computed(() => props.items.map(item => ({
-	item,
-	nameParts: getUploadNameParts(item),
-})));
 
 const emit = defineEmits<{
 	(ev: 'showMenu', item: UploaderItem, event: PointerEvent): void;
 	(ev: 'showMenuViaContextmenu', item: UploaderItem, event: PointerEvent): void;
 }>();
 
-function getUploadNameParts(item: UploaderItem): {
-	baseName: string;
-	extension: string | null;
-} {
-	const name = getUploadName(item);
-	const extensionIndex = name.lastIndexOf('.');
+// 名前は圧縮などの前処理が終わるまで編集できないので、フォーカスも終わるまで待つ。
+// その間にユーザーが別の操作を始めた場合は、邪魔しないように取りやめる
+const itemIdToFocus = ref<string | null>(null);
 
-	if (extensionIndex === -1) {
-		return {
-			baseName: name,
-			extension: null,
-		};
-	}
+// 自動フォーカスで奪ったフォーカスを、編集後に返す先 (本文など)
+let returnFocusTo: HTMLElement | null = null;
+const rootEl = useTemplateRef('rootEl');
 
-	return {
-		baseName: name.substring(0, extensionIndex),
-		extension: name.substring(extensionIndex),
-	};
+function returnFocus() {
+	returnFocusTo?.focus();
 }
+
+function onFocusout(ev: FocusEvent) {
+	// 名前欄どうしの移動では返す先を保つ
+	if (ev.relatedTarget instanceof Node && rootEl.value?.contains(ev.relatedTarget)) return;
+	returnFocusTo = null;
+}
+
+function cancelAutofocus() {
+	itemIdToFocus.value = null;
+	window.removeEventListener('keydown', cancelAutofocus, { capture: true });
+	window.removeEventListener('pointerdown', cancelAutofocus, { capture: true });
+}
+
+watch(() => props.items.map(item => item.id), (ids, oldIds) => {
+	if (!props.autofocusName) return;
+	const addedId = ids.find(id => !oldIds?.includes(id));
+	if (addedId == null) return;
+
+	itemIdToFocus.value = addedId;
+	const activeEl = getHTMLElementOrNull(window.document.activeElement);
+	if (!rootEl.value?.contains(activeEl)) returnFocusTo = activeEl;
+	window.addEventListener('keydown', cancelAutofocus, { capture: true });
+	window.addEventListener('pointerdown', cancelAutofocus, { capture: true });
+}, { immediate: true });
+
+onBeforeUnmount(cancelAutofocus);
 
 function onContextmenu(item: UploaderItem, ev: PointerEvent) {
 	if (ev.target && isLink(ev.target as HTMLElement)) return;
@@ -209,6 +223,11 @@ async function onThumbnailClick(item: UploaderItem, ev: PointerEvent) {
 	min-width: 0;
 }
 
+.itemName {
+	display: flex;
+	align-items: center;
+}
+
 .itemInfo {
 	opacity: 0.7;
 	margin-top: 4px;
@@ -240,6 +259,7 @@ async function onThumbnailClick(item: UploaderItem, ev: PointerEvent) {
 		left: 8px;
 	}
 
+	.itemName,
 	.itemInfo {
 		justify-content: center;
 	}

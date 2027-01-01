@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { createApp, defineComponent } from 'vue';
 import { preferState } from '../setup.unit.js';
-import { getUploadName, useUploader } from '@/composables/use-uploader.js';
+import { getRenamedUploadName, getUploadName, useUploader } from '@/composables/use-uploader.js';
 
 const mocks = vi.hoisted(() => ({
 	compress: vi.fn(),
@@ -67,6 +67,24 @@ describe('Image uploads after removing image editing', () => {
 		expect(getUploadName(uploader.items.value[0])).toBe('image.png.jpg');
 		await uploader.upload();
 		expect(mocks.uploadFile).toHaveBeenCalledWith(compressed, expect.objectContaining({ name: 'image.png.jpg' }));
+	});
+
+	test('restores the original extension when compression is turned off after renaming', async () => {
+		const original = new File(['original image'], 'image.png', { type: 'image/png' });
+		mocks.compress.mockResolvedValue(new Blob(['small'], { type: 'image/jpeg' }));
+		const uploader = createUploader();
+		uploader.addFiles([original]);
+		await vi.waitFor(() => expect(uploader.readyForUpload.value).toBe(true));
+
+		const item = uploader.items.value[0];
+		item.name = getRenamedUploadName(item, 'cat');
+		expect(getUploadName(item)).toBe('cat.jpg');
+
+		const compressionMenu = (uploader.getMenu(item) as any[]).find(x => x.type === 'parent' && x.icon === 'ti ti-leaf');
+		const children = typeof compressionMenu.children === 'function' ? await compressionMenu.children() : compressionMenu.children;
+		children[0].action();
+		await vi.waitFor(() => expect(item.suffix).toBe(''));
+		expect(getUploadName(item)).toBe('cat.png');
 	});
 
 	test.each(['compression disabled', 'animated image', 'compression increases size'])(

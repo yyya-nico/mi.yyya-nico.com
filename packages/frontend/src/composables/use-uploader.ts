@@ -79,6 +79,53 @@ export function getUploadName(item: UploaderItem): string {
 	return item.name + (item.name.endsWith(item.suffix) ? '' : item.suffix);
 }
 
+export function getUploadNameParts(item: UploaderItem): {
+	baseName: string;
+	extension: string | null;
+} {
+	const name = getUploadName(item);
+	const extensionIndex = name.lastIndexOf('.');
+
+	// 先頭のドットは拡張子の区切りとみなさない (.gitignore など)
+	if (extensionIndex <= 0) {
+		return {
+			baseName: name,
+			extension: null,
+		};
+	}
+
+	return {
+		baseName: name.substring(0, extensionIndex),
+		extension: name.substring(extensionIndex),
+	};
+}
+
+/**
+ * 拡張子を保ったまま名前部分だけを変更したときの、itemのnameに設定する値を返す
+ */
+export function getRenamedUploadName(item: UploaderItem, baseName: string): string {
+	// 圧縮などで付加される拡張子はgetUploadNameが補うので、nameには含めない
+	if (!item.name.endsWith(item.suffix)) return baseName;
+
+	const { extension } = getUploadNameParts(item);
+	if (extension == null || baseName.endsWith(extension)) return baseName;
+	return baseName + extension;
+}
+
+/**
+ * 圧縮などで付加された拡張子を取り除く。
+ * 付加されている間に元の拡張子を含まない名前へ変更されていた場合は、元の拡張子を補う
+ */
+function clearSuffix(item: UploaderItem): void {
+	if (item.suffix === '') return;
+	item.suffix = '';
+
+	const extensionIndex = item.file.name.lastIndexOf('.');
+	if (extensionIndex <= 0) return;
+	const originalExtension = item.file.name.substring(extensionIndex);
+	if (!item.name.endsWith(originalExtension)) item.name += originalExtension;
+}
+
 function getCompressionSettings(level: 0 | 1 | 2 | 3) {
 	if (level === 1) {
 		return {
@@ -481,7 +528,7 @@ export function useUploader(options: {
 			}
 		} else {
 			item.compressedSize = null;
-			item.suffix = '';
+			clearSuffix(item);
 		}
 
 		updateItemObjectUrls(item, preprocessedFile);
@@ -540,7 +587,7 @@ export function useUploader(options: {
 			item.suffix = '.mp4';
 		} else {
 			item.compressedSize = null;
-			item.suffix = '';
+			clearSuffix(item);
 		}
 
 		updateItemObjectUrls(item, preprocessedFile);
