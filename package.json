@@ -1,10 +1,10 @@
 {
 	"name": "misskey",
-	"version": "2026.11.0-yyya-nico",
+	"version": "2026.11.0-yusskey.1",
 	"codename": "nasubi",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/misskey-dev/misskey.git"
+		"url": "https://github.com/yyya-nico/Yusskey.git"
 	},
 	"packageManager": "pnpm@12.18.0",
 	"workspaces": [

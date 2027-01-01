@@ -19,7 +19,7 @@ export interface Locale extends ILocale {
      */
     "introMisskey": string;
     /**
-     * {name}は、オープンソースのプラットフォーム<b>Misskey</b>のサーバーのひとつです。
+     * {name}は、オープンソースのプラットフォームMisskeyをベースにした<b>Yusskey</b>のサーバーです。
      */
     "poweredByMisskeyDescription": ParameterizedString<"name">;
     /**
@@ -1833,7 +1833,7 @@ export interface Locale extends ILocale {
      */
     "about": string;
     /**
-     * Misskeyについて
+     * Yusskeyについて
      */
     "aboutMisskey": string;
     /**
@@ -3657,7 +3657,7 @@ export interface Locale extends ILocale {
      */
     "learnMore": string;
     /**
-     * Misskeyが更新されました！
+     * Yusskeyが更新されました！
      */
     "misskeyUpdated": string;
     /**
@@ -4733,7 +4733,7 @@ export interface Locale extends ILocale {
      */
     "later": string;
     /**
-     * Misskeyへ
+     * Yusskeyへ
      */
     "goToMisskey": string;
     /**
@@ -8818,7 +8818,7 @@ export interface Locale extends ILocale {
     };
     "_aboutMisskey": {
         /**
-         * Misskeyはsyuiloによって2014年から開発されている、オープンソースのソフトウェアです。
+         * YusskeyはMisskeyをベースにしたソフトウェアです。Misskeyはsyuiloによって2014年から開発されている、オープンソースのソフトウェアです。
          */
         "about": string;
         /**
@@ -8838,7 +8838,7 @@ export interface Locale extends ILocale {
          */
         "original": string;
         /**
-         * {name}はオリジナルのMisskeyを改変したバージョンを使用しています。
+         * {name}はオリジナルのMisskeyを改変したYusskeyを使用しています。
          */
         "thisIsModifiedVersion": ParameterizedString<"name">;
         /**
