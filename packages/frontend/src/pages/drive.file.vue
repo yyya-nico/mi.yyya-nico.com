@@ -14,7 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<XFileInfo :fileId="fileId"/>
 		</div>
 
-		<div v-else-if="tab === 'notes'" class="_spacer" style="--MI_SPACER-w: 800px;">
+		<div v-else-if="tab === 'notes'" class="_spacer" style="--MI_SPACER-w: 480px;">
 			<XNotes :fileId="fileId"/>
 		</div>
 	</MkSwiper>
