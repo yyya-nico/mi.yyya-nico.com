@@ -12,9 +12,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 	<slot name="cw"></slot>
 	<slot name="media"></slot>
 	<slot name="footer"></slot>
-	<slot name="reactions"></slot>
 	<slot name="body"></slot>
 	<slot name="info"></slot>
+	<slot name="reactions"></slot>
 </template>
 <template v-else>
 	<slot name="cw"></slot>
