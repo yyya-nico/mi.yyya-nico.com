@@ -11,10 +11,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 <template v-if="mediaFirst">
 	<slot name="cw"></slot>
 	<slot name="media"></slot>
-	<slot name="footer"></slot>
 	<slot name="body"></slot>
 	<slot name="info"></slot>
 	<slot name="reactions"></slot>
+	<slot name="footer"></slot>
 </template>
 <template v-else>
 	<slot name="cw"></slot>
