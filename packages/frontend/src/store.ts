@@ -57,7 +57,7 @@ export const store = markRaw(new Pizzax('base', {
 				withReplies: false, // onlyFilesと同時には有効にできない
 				withRenotes: true,
 				withSensitive: true,
-				onlyFiles: true,
+				onlyFiles: false,
 				remoteMediaFirst: false,
 			},
 		},
