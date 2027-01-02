@@ -1569,7 +1569,7 @@ export interface Locale extends ILocale {
      */
     "disconnectService": string;
     /**
-     * ローカルパブリックタイムラインを有効にする
+     * ローカルタイムラインを有効にする
      */
     "enableLocalTimeline": string;
     /**
@@ -6823,7 +6823,7 @@ export interface Locale extends ILocale {
              */
             "local": string;
             /**
-             * ホームタイムラインとローカルパブリックタイムライン（LTL）の投稿が両方表示されます。
+             * ホームタイムラインとローカルタイムラインの投稿が両方表示されます。
              */
             "social": string;
             /**
@@ -6960,11 +6960,11 @@ export interface Locale extends ILocale {
          */
         "home": string;
         /**
-         * ローカルパブリックタイムラインでは、このサーバーにいるユーザー全員の投稿を見られます。
+         * ローカルタイムラインでは、このサーバーにいるユーザー全員の投稿を見られます。
          */
         "local": string;
         /**
-         * LTL+ホームタイムラインには、ホームタイムラインとローカルパブリックタイムライン（LTL）の投稿が両方表示されます。
+         * ソーシャルタイムラインには、ホームタイムラインとローカルタイムラインの投稿が両方表示されます。
          */
         "social": string;
         /**
@@ -8225,7 +8225,7 @@ export interface Locale extends ILocale {
              */
             "gtlAvailable": string;
             /**
-             * ローカルパブリックタイムラインの閲覧
+             * ローカルタイムラインの閲覧
              */
             "ltlAvailable": string;
             /**
@@ -10734,11 +10734,11 @@ export interface Locale extends ILocale {
          */
         "home": string;
         /**
-         * ローカルパブリック
+         * ローカル
          */
         "local": string;
         /**
-         * LTL+ホーム
+         * ソーシャル
          */
         "social": string;
         /**

@@ -389,7 +389,7 @@ pages: "ページ"
 integration: "連携"
 connectService: "接続する"
 disconnectService: "切断する"
-enableLocalTimeline: "ローカルパブリックタイムラインを有効にする"
+enableLocalTimeline: "ローカルタイムラインを有効にする"
 enableGlobalTimeline: "パブリックタイムラインを有効にする"
 disablingTimelinesInfo: "これらのタイムラインを無効化しても、利便性のため管理者およびモデレーターは引き続き利用することができます。"
 registration: "登録"
@@ -1734,7 +1734,7 @@ _initialTutorial:
     description1: "Misskeyには、使い方に応じて複数のタイムラインが用意されています（サーバーによってはいずれかが無効になっていることがあります）。"
     home: "あなたがフォローしているアカウントの投稿を見られます。"
     local: "このサーバーにいるユーザー全員の投稿を見られます。"
-    social: "ホームタイムラインとローカルパブリックタイムライン（LTL）の投稿が両方表示されます。"
+    social: "ホームタイムラインとローカルタイムラインの投稿が両方表示されます。"
     global: "接続している他のすべてのサーバーからの投稿を見られます。"
     description2: "それぞれのタイムラインは、画面上部でいつでも切り替えられます。"
     description3: "その他にも、リストタイムラインやチャンネルタイムラインなどがあります。詳しくは{link}をご覧ください。"
@@ -1773,8 +1773,8 @@ _initialTutorial:
 
 _timelineDescription:
   home: "ホームタイムラインでは、あなたがフォローしているアカウントの投稿を見られます。"
-  local: "ローカルパブリックタイムラインでは、このサーバーにいるユーザー全員の投稿を見られます。"
-  social: "LTL+ホームタイムラインには、ホームタイムラインとローカルパブリックタイムライン（LTL）の投稿が両方表示されます。"
+  local: "ローカルタイムラインでは、このサーバーにいるユーザー全員の投稿を見られます。"
+  social: "ソーシャルタイムラインには、ホームタイムラインとローカルタイムラインの投稿が両方表示されます。"
   global: "パブリックタイムラインでは、接続している他のすべてのサーバーからの投稿を見られます。"
 
 _serverRules:
@@ -2135,7 +2135,7 @@ _role:
     high: "高"
   _options:
     gtlAvailable: "パブリックタイムラインの閲覧"
-    ltlAvailable: "ローカルパブリックタイムラインの閲覧"
+    ltlAvailable: "ローカルタイムラインの閲覧"
     canPublicNote: "パブリック投稿の許可"
     mentionMax: "ノート内の最大メンション数"
     canInvite: "サーバー招待コードの発行"
@@ -2834,8 +2834,8 @@ _instanceCharts:
 
 _timelines:
   home: "ホーム"
-  local: "ローカルパブリック"
-  social: "LTL+ホーム"
+  local: "ローカル"
+  social: "ソーシャル"
   global: "パブリック"
 
 _play:
