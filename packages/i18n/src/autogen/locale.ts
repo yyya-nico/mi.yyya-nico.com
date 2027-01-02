@@ -6815,6 +6815,10 @@ export interface Locale extends ILocale {
              */
             "description1": string;
             /**
+             * あなた自身の投稿だけを見られます。
+             */
+            "mine": string;
+            /**
              * あなたがフォローしているアカウントの投稿を見られます。
              */
             "home": string;
@@ -6822,10 +6826,6 @@ export interface Locale extends ILocale {
              * このサーバーにいるユーザー全員の投稿を見られます。
              */
             "local": string;
-            /**
-             * ホームタイムラインとローカルタイムラインの投稿が両方表示されます。
-             */
-            "social": string;
             /**
              * 接続している他のすべてのサーバーからの投稿を見られます。
              */
@@ -6956,6 +6956,10 @@ export interface Locale extends ILocale {
     };
     "_timelineDescription": {
         /**
+         * 自分タイムラインでは、あなた自身の投稿だけを見られます。
+         */
+        "mine": string;
+        /**
          * ホームタイムラインでは、あなたがフォローしているアカウントの投稿を見られます。
          */
         "home": string;
@@ -6963,10 +6967,6 @@ export interface Locale extends ILocale {
          * ローカルタイムラインでは、このサーバーにいるユーザー全員の投稿を見られます。
          */
         "local": string;
-        /**
-         * ソーシャルタイムラインには、ホームタイムラインとローカルタイムラインの投稿が両方表示されます。
-         */
-        "social": string;
         /**
          * パブリックタイムラインでは、接続している他のすべてのサーバーからの投稿を見られます。
          */
@@ -10730,6 +10730,10 @@ export interface Locale extends ILocale {
     };
     "_timelines": {
         /**
+         * 自分
+         */
+        "mine": string;
+        /**
          * ホーム
          */
         "home": string;
@@ -10737,10 +10741,6 @@ export interface Locale extends ILocale {
          * ローカル
          */
         "local": string;
-        /**
-         * ソーシャル
-         */
-        "social": string;
         /**
          * パブリック
          */

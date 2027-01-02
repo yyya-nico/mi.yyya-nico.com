@@ -82,17 +82,6 @@ export type Channels = {
 		};
 		receives: null;
 	};
-	hybridTimeline: {
-		params: {
-			withRenotes?: boolean;
-			withReplies?: boolean;
-			withFiles?: boolean;
-		};
-		events: {
-			note: (payload: Note) => void;
-		};
-		receives: null;
-	};
 	globalTimeline: {
 		params: {
 			withRenotes?: boolean;

@@ -78,6 +78,7 @@ import { DI } from '@/di.js';
 import { globalEvents, useGlobalEvent } from '@/events.js';
 import { isSeparatorNeeded, getSeparatorInfo } from '@/utility/timeline-date-separate.js';
 import { Paginator } from '@/utility/paginator.js';
+import { isNoteForMyTimeline } from '@/timelines.js';
 
 const props = withDefaults(defineProps<{
 	src: BasicTimelineType | 'mentions' | 'directs' | 'list' | 'antenna' | 'channel' | 'role';
@@ -106,7 +107,17 @@ provide(DI.inChannel, computed(() => props.src === 'channel' ? props.channel ?? 
 
 let paginator: IPaginator<Misskey.entities.Note>;
 
-if (props.src === 'home') {
+if (props.src === 'mine') {
+	paginator = markRaw(new Paginator('users/notes', {
+		computedParams: computed(() => ({
+			userId: $i!.id,
+			withRenotes: props.withRenotes,
+			withReplies: props.withReplies,
+			withFiles: props.onlyFiles ? true : undefined,
+		})),
+		useShallowRef: true,
+	}));
+} else if (props.src === 'home') {
 	paginator = markRaw(new Paginator('notes/timeline', {
 		computedParams: computed(() => ({
 			withRenotes: props.withRenotes,
@@ -116,15 +127,6 @@ if (props.src === 'home') {
 	}));
 } else if (props.src === 'local') {
 	paginator = markRaw(new Paginator('notes/local-timeline', {
-		computedParams: computed(() => ({
-			withRenotes: props.withRenotes,
-			withReplies: props.withReplies,
-			withFiles: props.onlyFiles ? true : undefined,
-		})),
-		useShallowRef: true,
-	}));
-} else if (props.src === 'social') {
-	paginator = markRaw(new Paginator('notes/hybrid-timeline', {
 		computedParams: computed(() => ({
 			withRenotes: props.withRenotes,
 			withReplies: props.withReplies,
@@ -286,7 +288,6 @@ const stream = store.s.realtimeMode ? useStream() : null;
 const connections = {
 	homeTimeline: null as Misskey.IChannelConnection<Misskey.Channels['homeTimeline']> | null,
 	localTimeline: null as Misskey.IChannelConnection<Misskey.Channels['localTimeline']> | null,
-	hybridTimeline: null as Misskey.IChannelConnection<Misskey.Channels['hybridTimeline']> | null,
 	globalTimeline: null as Misskey.IChannelConnection<Misskey.Channels['globalTimeline']> | null,
 	main: null as Misskey.IChannelConnection<Misskey.Channels['main']> | null,
 	roleTimeline: null as Misskey.IChannelConnection<Misskey.Channels['roleTimeline']> | null,
@@ -294,7 +295,16 @@ const connections = {
 
 function connectChannel() {
 	if (stream == null) return;
-	if (props.src === 'home') {
+	if (props.src === 'mine') {
+		// 自分の投稿は必ずホームタイムラインに流れてくるので、そこから自分の投稿だけを取り出す
+		connections.homeTimeline = stream.useChannel('homeTimeline', {
+			withRenotes: props.withRenotes,
+			withFiles: props.onlyFiles ? true : undefined,
+		});
+		connections.homeTimeline.on('note', note => {
+			if (isNoteForMyTimeline(note, $i!.id, props.withReplies)) prepend(note);
+		});
+	} else if (props.src === 'home') {
 		connections.homeTimeline = stream.useChannel('homeTimeline', {
 			withRenotes: props.withRenotes,
 			withFiles: props.onlyFiles ? true : undefined,
@@ -308,13 +318,6 @@ function connectChannel() {
 			withFiles: props.onlyFiles ? true : undefined,
 		});
 		connections.localTimeline.on('note', prepend);
-	} else if (props.src === 'social') {
-		connections.hybridTimeline = stream.useChannel('hybridTimeline', {
-			withRenotes: props.withRenotes,
-			withReplies: props.withReplies,
-			withFiles: props.onlyFiles ? true : undefined,
-		});
-		connections.hybridTimeline.on('note', prepend);
 	} else if (props.src === 'global') {
 		connections.globalTimeline = stream.useChannel('globalTimeline', {
 			withRenotes: props.withRenotes,

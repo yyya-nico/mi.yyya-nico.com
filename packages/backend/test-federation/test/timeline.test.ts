@@ -31,7 +31,6 @@ describe('Timeline', () => {
 	const timelineMap = new Map<TimelineChannel, TimelineEndpoint>([
 		['globalTimeline', 'notes/global-timeline'],
 		['homeTimeline', 'notes/timeline'],
-		['hybridTimeline', 'notes/hybrid-timeline'],
 		['localTimeline', 'notes/local-timeline'],
 		['roleTimeline', 'roles/notes'],
 		['hashtag', 'notes/search-by-tag'],
@@ -149,28 +148,6 @@ describe('Timeline', () => {
 		describe('Check reception of remote followee\'s Note', () => {
 			test('Don\'t receive remote followee\'s Note', async () => {
 				await postAndCheckReception(localTimeline, false);
-			});
-		});
-	});
-
-	describe('hybridTimeline', () => {
-		const hybridTimeline = 'hybridTimeline';
-
-		describe('Check reception of remote followee\'s Note', () => {
-			test('Receive remote followee\'s Note', async () => {
-				await postAndCheckReception(hybridTimeline, true);
-			});
-
-			test('Receive remote followee\'s home-only Note', async () => {
-				await postAndCheckReception(hybridTimeline, true, { visibility: 'home' });
-			});
-
-			test('Receive remote followee\'s followers-only Note', async () => {
-				await postAndCheckReception(hybridTimeline, true, { visibility: 'followers' });
-			});
-
-			test('Receive remote followee\'s visible specified-only Note', async () => {
-				await postAndCheckReception(hybridTimeline, true, { visibility: 'specified', visibleUserIds: [bobInA.id] });
 			});
 		});
 	});

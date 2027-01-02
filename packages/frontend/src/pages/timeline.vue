@@ -59,7 +59,7 @@ const withRenotes = computed<boolean>({
 });
 
 // computed内での無限ループを防ぐためのフラグ
-const localSocialTLFilterSwitchStore = ref<'withReplies' | 'onlyFiles' | false>(
+const repliesFilesFilterSwitchStore = ref<'withReplies' | 'onlyFiles' | false>(
 	store.r.tl.value.filter.withReplies ? 'withReplies' :
 	store.r.tl.value.filter.onlyFiles ? 'onlyFiles' :
 	false,
@@ -68,7 +68,7 @@ const localSocialTLFilterSwitchStore = ref<'withReplies' | 'onlyFiles' | false>(
 const withReplies = computed<boolean>({
 	get: () => {
 		if (!$i) return false;
-		if (['local', 'social'].includes(src.value) && localSocialTLFilterSwitchStore.value === 'onlyFiles') {
+		if (hasWithReplies(src.value) && repliesFilesFilterSwitchStore.value === 'onlyFiles') {
 			return false;
 		} else {
 			return store.r.tl.value.filter.withReplies;
@@ -78,7 +78,7 @@ const withReplies = computed<boolean>({
 });
 const onlyFiles = computed<boolean>({
 	get: () => {
-		if (['local', 'social'].includes(src.value) && localSocialTLFilterSwitchStore.value === 'withReplies') {
+		if (hasWithReplies(src.value) && repliesFilesFilterSwitchStore.value === 'withReplies') {
 			return false;
 		} else {
 			return store.r.tl.value.filter.onlyFiles;
@@ -89,11 +89,11 @@ const onlyFiles = computed<boolean>({
 
 watch([withReplies, onlyFiles], ([withRepliesTo, onlyFilesTo]) => {
 	if (withRepliesTo) {
-		localSocialTLFilterSwitchStore.value = 'withReplies';
+		repliesFilesFilterSwitchStore.value = 'withReplies';
 	} else if (onlyFilesTo) {
-		localSocialTLFilterSwitchStore.value = 'onlyFiles';
+		repliesFilesFilterSwitchStore.value = 'onlyFiles';
 	} else {
-		localSocialTLFilterSwitchStore.value = false;
+		repliesFilesFilterSwitchStore.value = false;
 	}
 });
 
@@ -128,7 +128,7 @@ function saveTlFilter(key: keyof typeof store.s.tl.filter, newValue: boolean) {
 
 function switchTlIfNeeded() {
 	if (isBasicTimeline(src.value) && !isAvailableBasicTimeline(src.value)) {
-		src.value = availableBasicTimelines()[0];
+		src.value = isAvailableBasicTimeline('home') ? 'home' : availableBasicTimelines()[0];
 	}
 }
 

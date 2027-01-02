@@ -11,9 +11,9 @@ export const TIPS = [
 	'postFormUploader',
 	'clips',
 	'postForm',
+	'tl.mine',
 	'tl.home',
 	'tl.local',
-	'tl.social',
 	'tl.global',
 	'abuses',
 ] as const;
